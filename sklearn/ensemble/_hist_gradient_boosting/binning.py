@@ -137,6 +137,10 @@ def _find_sparse_binning_thresholds(
     single column includes its implicit zeros in the same quantiles as the
     dense path.
     """
+    # An empty column contains only implicit zeros, so it has no thresholds.
+    if col_data.size == 0:
+        return np.asarray([], dtype=X_DTYPE)
+
     column = np.zeros(n_samples, dtype=X_DTYPE)
     column[row_indices] = col_data
     return _find_binning_thresholds(column, max_bins, sample_weight=sample_weight)

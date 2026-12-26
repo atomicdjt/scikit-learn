@@ -129,3 +129,18 @@ def test_sparse_bin_mapping_coalesces_duplicates_and_ignores_explicit_zeros():
         duplicate_mapper.transform(noncanonical).toarray(),
     )
     assert not noncanonical.has_canonical_format
+
+
+@pytest.mark.parametrize("use_weights", [False, True])
+def test_sparse_empty_columns_match_dense(use_weights):
+    X = np.array([[0.0, -2.0, 0.0], [0.0, 1.0, 0.0], [0.0, np.nan, 0.0]])
+    sample_weight = np.array([1.0, 2.0, 0.0]) if use_weights else None
+    params = dict(n_bins=8, random_state=0, max_n_threads=1)
+    dense = _BinMapper(**params).fit(X, sample_weight=sample_weight)
+    csr = _BinMapper(**params).fit(sparse.csr_matrix(X), sample_weight=sample_weight)
+    for dense_thresholds, sparse_thresholds in zip(
+        dense.bin_thresholds_, csr.bin_thresholds_
+    ):
+        assert_array_equal(dense_thresholds, sparse_thresholds)
+    assert csr.bin_thresholds_[0].size == 0
+    assert csr.bin_thresholds_[2].size == 0
